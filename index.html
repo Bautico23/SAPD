@@ -592,12 +592,44 @@
         /* Una sola columna */
       }
     }
+
+    /* Botón para cambiar entre las versiones Light y Life */
+    .version-switch {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .version-switch button {
+      min-width: 120px;
+      padding: 10px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #a0aec0;
+      font-size: 1em;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .version-switch button.active {
+      border-color: #007BFF;
+      background: #007BFF;
+      color: #fff;
+    }
   </style>
 </head>
 
 <body>
   <h1>Menú /111</h1>
   <div class="container">
+    <!-- Botón para elegir la versión del servidor -->
+    <div class="version-switch">
+      <button type="button" data-version="light" onclick="setVersion('light')">Light</button>
+      <button type="button" data-version="life" onclick="setVersion('life')">Life</button>
+    </div>
+
     <!-- Selector principal para elegir el tipo de menú -->
     <div class="main-selector">
       <label for="menu-selector">Selecciona el tipo de menú:</label>
@@ -857,6 +889,45 @@
     }
 
     /**
+     * Versión del servidor: "light" o "life". Se recuerda en este navegador.
+     */
+    const VERSION_STORAGE_KEY = "unidad10_version";
+    let version = "light";
+    try {
+      if (localStorage.getItem(VERSION_STORAGE_KEY) === "life") version = "life";
+    } catch (e) {
+      // Sin almacenamiento disponible se usa Light
+    }
+
+    /**
+     * En Life las frecuencias no llevan el prefijo "7-"
+     */
+    function applyVersion() {
+      document.querySelectorAll("#word-selector option").forEach(option => {
+        if (!option.dataset.light) option.dataset.light = option.value;
+        const name = version === "life" ? option.dataset.light.replace(/^7-/, "") : option.dataset.light;
+        option.value = name;
+        option.textContent = name;
+      });
+      document.querySelectorAll(".version-switch button").forEach(btn => {
+        const active = btn.dataset.version === version;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", active);
+      });
+    }
+
+    function setVersion(newVersion) {
+      version = newVersion;
+      try {
+        localStorage.setItem(VERSION_STORAGE_KEY, version);
+      } catch (e) {
+        // Seguimos sin guardar
+      }
+      applyVersion();
+      updateTexts();
+    }
+
+    /**
      * Función que actualiza todos los textos dinámicos basándose en los valores seleccionados
      */
     function updateTexts() {
@@ -877,6 +948,10 @@
       const Rango = document.getElementById("officer-rank").value.trim() || "PR III";
       const Nombre = document.getElementById("officer-name").value.trim() || "D.Friedman";
 
+      // Frases que cambian según la versión
+      const esperaAsignacion = version === "life" ? "espera de asignacion" : "EA";
+      const retomamos = version === "life" ? "Retomamos" : "Ret";
+
       // Variables para construir textos dinámicamente
       let rehenesText = "";
       let retpatrullaje = "";
@@ -885,19 +960,19 @@
       // Lógica condicional para diferentes tipos de delitos
       if (Delito === "489" || Delito === "488") {
         rehenesText = "| Rehenes a salvo";
-        retpatrullaje = "| 10-40 a EA";
+        retpatrullaje = `| 10-40 a ${esperaAsignacion}`;
       } else {
-        retpatrullaje = "| Ret 10-10";
+        retpatrullaje = `| ${retomamos} 10-10`;
       }
 
       if (Delito === "10-85") {
         rehenesText = "";
-        retpatrullaje = "| 10-40 a EA";
+        retpatrullaje = `| 10-40 a ${esperaAsignacion}`;
       }
 
       if (Delito === "10-86") {
         sv = "";
-        retpatrullaje = "| 10-40 a EA";
+        retpatrullaje = `| 10-40 a ${esperaAsignacion}`;
         rehenesText = "";
       }
 
@@ -922,7 +997,7 @@
       }
       
       document.getElementById("text4").innerText = `111 ${Frecuencia} | 10-98 ${Delito} | x${Cantidad} 10-31 procesados y enviados a PF ${rehenesText} ${retpatrullaje}`;
-      document.getElementById("text5").innerText = `111 ${Rango} ${Nombre} | 10-08 | 10-40 a ${EaMando}`;
+      document.getElementById("text5").innerText = `111 ${Rango} ${Nombre} | 10-08 | 10-40 a ${EaMando === "EA" ? esperaAsignacion : EaMando}`;
       document.getElementById("text7").innerText = `111 ${Rango} ${Nombre} | 10-07 | Buen Servicio`;
     }
 
@@ -1145,6 +1220,7 @@
       document.getElementById(selectedMenu).classList.add("active");
       
       updateOfficerInputsState();
+      applyVersion();
       updateTexts();
     }
 
@@ -1326,6 +1402,7 @@
     // Inicialización al cargar la página
     loadOfficerInfo();
     updateOfficerInputsState();
+    applyVersion();
     updateTexts();
   </script>
 </body>
